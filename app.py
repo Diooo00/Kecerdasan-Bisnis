@@ -182,6 +182,7 @@ if page.startswith("1"):
 
     g = dv.groupby("bulan").agg(GMV=("gmv", "sum"), pesanan=("order_id", "size"), skor=("review_score", "mean"),
                                 late=("is_late", "mean"))
+    g = g[(g.index >= "2017-01") & (g.index <= "2018-08")]   # baris baru
     g["On-Time (%)"] = (1 - g.late) * 100
     t1, t2, t3 = st.tabs(["Monitoring (tren)", "Analisis (penyebab)", "Manajemen (ringkasan)"])
     with t1:
@@ -250,12 +251,12 @@ elif page.startswith("2"):
         q = (sp["mean"].quantile([.25, .5, .75, .9]) * 100).round(1)
         st.write("Kuantil % terlambat per penjual:", q.rename({.25: "P25", .5: "P50", .75: "P75", .9: "P90"}).to_dict())
     with h3:
-        ci = M["fact"][["order_id", "category_en"]].merge(od[["order_id", "review_score"]], on="order_id").dropna()
+        ci = M["fact"][["order_id", "category_en"]].merge(od.loc[od.valid, ["order_id", "review_score"]], on="order_id").dropna()
         g = ci.groupby("category_en").review_score.agg(["mean", "size"]); g = g[g["size"] >= 500].sort_values("mean")
         sel = pd.concat([g.head(8), g.tail(5)])
         fig = style(go.Figure(go.Bar(x=sel["mean"], y=sel.index, orientation="h",
                                      marker_color=[RED if i < 2 else (ACC if i < 5 else NEU) for i in range(len(sel))])), 480)
-        fig.update_layout(title="Skor ulasan per kategori (terendah dan tertinggi, n >= 500)", xaxis_range=[3, 4.8])
+        fig.update_layout(title="Skor ulasan per kategori (terendah dan tertinggi, n >= 500)", xaxis_range=[0, 5])
         st.plotly_chart(fig, width="stretch")
     with h4:
         st.markdown("Definisi 'terlambat' yang berbeda menghasilkan angka berbeda. Lihat halaman **6** untuk perbandingan lengkap.")
